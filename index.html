@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Enricher Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-800">
+
+    <div class="max-w-6xl mx-auto p-6">
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-extrabold text-indigo-600">🏢 B2B Intelligence Enricher</h1>
+            <p class="text-gray-500 text-sm">Transform raw URLs into deep corporate intelligence profiles instantly.</p>
+        </header>
+
+        <section class="bg-white p-6 rounded-xl shadow-sm border mb-8">
+            <h2 class="text-xl font-bold mb-4 text-gray-700">1. Enrich Target Profile</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Website Name (Record-Keeping)</label>
+                    <input id="webName" type="text" placeholder="e.g. Acme Corp" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Company URL</label>
+                    <input id="webUrl" type="text" placeholder="https://example.com" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none">
+                </div>
+            </div>
+            <button onclick="enrichCompany()" id="enrichBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-lg transition-all">Enrich Platform Profile</button>
+            
+            <div id="loading" class="hidden mt-4 text-indigo-600 font-semibold animate-pulse">⚙️ Scraping context and processing structured AI analysis... Please wait...</div>
+            
+            <div id="singleResult" class="hidden mt-6 p-4 bg-gray-900 text-green-400 font-mono rounded-lg overflow-x-auto text-xs max-h-64"></div>
+        </section>
+
+        <section class="bg-white p-6 rounded-xl shadow-sm border">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-700">2. Dataset Repository History</h2>
+                <button onclick="fetchHistory()" class="bg-gray-800 hover:bg-gray-900 text-white text-sm font-medium px-4 py-2 rounded-lg transition-all">🔄 Show All Results</button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-left text-sm">
+                    <thead>
+                        <tr class="bg-gray-100 border-b text-gray-600 font-semibold">
+                            <th class="p-3">Company Target Name</th>
+                            <th class="p-3">Address Location</th>
+                            <th class="p-3">Emails Found</th>
+                            <th class="p-3">Core Service Focus</th>
+                            <th class="p-3">Pain Point Target</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y">
+                        <tr>
+                            <td colspan="5" class="p-4 text-center text-gray-400">No database histories queried yet. Click update repository button above.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Change this URL string variable to match your live Render deployment URL later
+        const API_BASE = "https://company-enricher-79dn.onrender.com";
+
+        async function enrichCompany() {
+            const website_name = document.getElementById('webName').value.trim();
+            const company_url = document.getElementById('webUrl').value.trim();
+            if(!company_url) return alert("Please enter a target Company URL.");
+
+            // Set UI Loading State
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('singleResult').classList.add('hidden');
+
+            try {
+                const response = await axios.post(`${API_BASE}/enrich`, { website_name, company_url });
+                document.getElementById('singleResult').innerText = JSON.stringify(response.data, null, 2);
+                document.getElementById('singleResult').classList.remove('hidden');
+                fetchHistory(); // Autoupdate the dataset history tables down below
+            } catch (err) {
+                alert("Processing Exception: " + (err.response?.data?.detail || err.message));
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        async function fetchHistory() {
+            try {
+                const response = await axios.get(`${API_BASE}/results`);
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = "";
+
+                if(response.data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">Database current memory logs are clean empty.</td></tr>`;
+                    return;
+                }
+
+                response.data.forEach(item => {
+                    const row = `
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="p-3 font-semibold text-gray-900">${item.company_name || item.website_name || 'N/A'}</td>
+                            <td class="p-3 text-gray-600">${item.address || 'N/A'}</td>
+                            <td class="p-3 text-blue-600 text-xs">${item.mail ? item.mail.join(', ') : 'N/A'}</td>
+                            <td class="p-3 text-gray-600 max-w-xs truncate">${item.core_service || 'N/A'}</td>
+                            <td class="p-3 text-red-500 max-w-xs truncate">${item.probable_pain_point || 'N/A'}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            } catch (err) {
+                console.error("Failed to query API collection data paths.", err);
+            }
+        }
+    </script>
+</body>
+</html>
